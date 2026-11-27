@@ -741,7 +741,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
         // What the native decoder cannot read on this system, as a PNG
         // decoded by Flutter.
         final convertedPath =
-            await convertLegacyIosAvifToPng(path) ??
+            await convertAvifToPng(path) ??
             await convertLinuxJpegToPng(path);
         if (!mounted || _resolvedFilePath != path) return;
         if (convertedPath != null) {

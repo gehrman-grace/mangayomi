@@ -27,6 +27,7 @@ dependencies:
   remote_webview_interceptor:
     path: packages/remote_webview_interceptor
   extended_image: ^10.1.0
+  flutter_avif_android: ^3.1.0
   flutter_avif_ios: ^3.1.0
   flutter_avif_platform_interface: ^3.1.0
   photo_view: ^0.15.0

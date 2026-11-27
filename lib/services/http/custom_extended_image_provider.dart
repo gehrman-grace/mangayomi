@@ -337,7 +337,11 @@ class CustomExtendedNetworkImageProvider
     try {
       return await super.instantiateImageCodec(data, decode);
     } catch (_) {
-      if (!Platform.isIOS || !isAvifImage(data)) rethrow;
+      // Anything the platform decoder cannot read is retried only for AVIF,
+      // and only where libavif is bundled: Android below 12 has no AVIF
+      // support at all, and iOS needs the fallback on every version.
+      final hasAvifDecoder = Platform.isIOS || Platform.isAndroid;
+      if (!hasAvifDecoder || !isAvifImage(data)) rethrow;
       final png = await decodeAvifToPng(data);
       return decode(await ui.ImmutableBuffer.fromUint8List(png));
     }

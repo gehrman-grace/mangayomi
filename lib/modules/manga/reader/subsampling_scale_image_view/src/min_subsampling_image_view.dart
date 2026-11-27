@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
+import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/src/subsampling_image_resolver.dart';
 
 class MinSubsamplingImage extends ConsumerStatefulWidget {
   final UChapDataPreload data;
@@ -241,6 +242,14 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
             );
 
       if (dims == null || dims.length < 2) {
+        // The bundled decoder reads png/jpeg/webp only, so an AVIF page (all
+        // of Atsumaru's are) is converted to a PNG once and read from there.
+        final converted = await convertAvifToPng(path);
+        if (!mounted) return;
+        if (converted != null) {
+          widget.data.resolvedFilePath = converted;
+          return _loadFromPath(converted);
+        }
         // If operation was cancelled by a quick toggle, return quietly without error
         return;
       }
