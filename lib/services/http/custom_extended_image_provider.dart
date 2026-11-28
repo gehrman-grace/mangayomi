@@ -338,9 +338,10 @@ class CustomExtendedNetworkImageProvider
       return await super.instantiateImageCodec(data, decode);
     } catch (_) {
       // Anything the platform decoder cannot read is retried only for AVIF,
-      // and only where libavif is bundled: Android below 12 has no AVIF
-      // support at all, and iOS needs the fallback on every version.
-      final hasAvifDecoder = Platform.isIOS || Platform.isAndroid;
+      // and only where libavif is bundled: Flutter itself ships no AVIF codec,
+      // Android below 12 has none at all, and Linux has none either.
+      final hasAvifDecoder =
+          Platform.isIOS || Platform.isAndroid || Platform.isLinux;
       if (!hasAvifDecoder || !isAvifImage(data)) rethrow;
       final png = await decodeAvifToPng(data);
       return decode(await ui.ImmutableBuffer.fromUint8List(png));

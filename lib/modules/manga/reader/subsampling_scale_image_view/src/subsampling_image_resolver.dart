@@ -52,11 +52,11 @@ Future<File?> findCachedImageFile(String url, String? cacheFolderName) async {
 
 /// An AVIF the bundled native decoder cannot read, as a PNG it can.
 ///
-/// The Rust decoder is built with png/jpeg/webp only, so AVIF never reaches
-/// it: iOS had this conversion from the start, and Android has the same
-/// libavif decoder through `flutter_avif_android`.
+/// The native decoder is built with png/jpeg/webp only, so AVIF never reaches
+/// it: iOS had this conversion from the start, and Android and Linux have the
+/// same libavif decoder through `flutter_avif_android`/`flutter_avif_linux`.
 Future<String?> convertAvifToPng(String path) async {
-  if (!Platform.isIOS && !Platform.isAndroid) return null;
+  if (!Platform.isIOS && !Platform.isAndroid && !Platform.isLinux) return null;
 
   final source = File(path);
   final reader = await source.open();

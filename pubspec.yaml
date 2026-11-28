@@ -29,6 +29,7 @@ dependencies:
   extended_image: ^10.1.0
   flutter_avif_android: ^3.1.0
   flutter_avif_ios: ^3.1.0
+  flutter_avif_linux: ^3.1.0
   flutter_avif_platform_interface: ^3.1.0
   photo_view: ^0.15.0
   grouped_list: ^6.0.0

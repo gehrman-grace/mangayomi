@@ -511,11 +511,27 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_avif_android:
+    dependency: "direct main"
+    description:
+      name: flutter_avif_android
+      sha256: "1da135ea0d74225fae3154f954f9ba4cf7aa5e56b30d9851fcfc0ddecab9d8c5"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.1.0"
   flutter_avif_ios:
     dependency: "direct main"
     description:
       name: flutter_avif_ios
       sha256: "3daaa599d8fe0193d3ade6cafa1fd4f166d4063b8d499c7c311ce1d170b2759f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.1.0"
+  flutter_avif_linux:
+    dependency: "direct main"
+    description:
+      name: flutter_avif_linux
+      sha256: dd6179edca12c720761b3acc678d7f15208eb8647adbac5a6a90f52d4ba56e2d
       url: "https://pub.dev"
     source: hosted
     version: "3.1.0"
