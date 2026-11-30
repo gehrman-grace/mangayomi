@@ -13,6 +13,7 @@ import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 
 import '../interface.dart';
 import 'js_cheerio.dart';
@@ -67,7 +68,7 @@ module={},exports=Function("return this")(),Object.defineProperties(module,{name
       return null;
     });
     runtime.evaluate('''
-const require = (package) => {
+globalThis.require = (package) => {
   switch (package) {
     case "htmlparser2":
         return {Parser: Parser};
@@ -174,10 +175,21 @@ const require = (package) => {
   }
 };
 ''');
-    runtime.evaluate('''
+    // The plugin runs in its own function scope: its top-level `const`s (for
+    // example `const { load } = require('cheerio')`) would otherwise collide
+    // with the runtime's globals and the whole script would fail to parse.
+    final pluginEval = runtime.evaluate('''
+(function () {
 ${source.sourceCode}
-const extension = exports.default;
+})();
+globalThis.extension = exports.default;
 ''');
+    if (pluginEval.isError) {
+      recordError(
+        pluginEval.stringResult,
+        source: 'lnreader_plugin_eval',
+      );
+    }
     _isInitialized = true;
   }
 

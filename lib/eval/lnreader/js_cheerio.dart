@@ -280,19 +280,19 @@ class ElementCollection {
   }
 
   html() {
-    return this.first()?.html();
+    return this.elements.length ? this.elements[0].html() : "";
   }
 
   outerHtml() {
-    return this.first()?.outerHtml();
+    return this.elements.length ? this.elements[0].outerHtml() : "";
   }
 
   attr(name) {
-    return this.first()?.attr(name);
+    return this.elements.length ? this.elements[0].attr(name) : undefined;
   }
 
   hasClass(cls) {
-    return this.first()?.hasClass(cls);
+    return this.elements.length ? this.elements[0].hasClass(cls) : false;
   }
 
   each(fn) {
@@ -398,19 +398,24 @@ class ElementCollection {
     return new ElementCollection(prevEls);
   }
 
+  // cheerio's first()/last() return a collection, so callers can check
+  // `.length` and keep chaining collection methods.
   first() {
-    return this.get(0);
+    return new ElementCollection(this.elements.slice(0, 1));
   }
 
   last() {
-    return this.get(this.elements.length - 1);
+    return new ElementCollection(this.elements.slice(-1));
   }
 
+  // cheerio's get() returns the whole array when no index is given; plugins
+  // rely on that before filter()/join().
   get(index) {
+    if (index === undefined) return this.elements;
     return this.elements[index] || new Stub();
   }
 
-  length() {
+  get length() {
     return this.elements.length;
   }
 
@@ -465,7 +470,9 @@ function load(html) {
   \$.html = function() {
     return root.html();
   };
-  \$.root = root;
+  \$.root = function() {
+    return new ElementCollection([root]);
+  };
   \$.Element = Element;
   \$.Collection = ElementCollection;
 
