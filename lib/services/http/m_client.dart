@@ -11,6 +11,8 @@ import 'dart:math';
 
 import 'package:mangayomi/eval/model/m_source.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:desktop_webview_window/desktop_webview_window.dart'
+    as desktop_webview;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     as flutter_inappwebview;
 import 'package:mangayomi/models/settings.dart';
@@ -719,6 +721,64 @@ Future<void> _handleResolveCf(HttpRequest request) async {
   }
 }
 
+Future<String> _evaluateJavascriptViaDesktopWebview({
+  required String url,
+  required List<String> scripts,
+  required int time,
+}) async {
+  desktop_webview.Webview? webview;
+  try {
+    String response = "";
+    final received = Completer<void>();
+    webview = await desktop_webview.WebviewWindow.create(
+      configuration: const desktop_webview.CreateConfiguration(
+        title: "Mangayomi",
+        windowWidth: 640,
+        windowHeight: 480,
+        openHidden: true,
+      ),
+    );
+    webview.addJavaScriptHandler('setResponse', (data, origin) {
+      response = data?.toString() ?? "";
+      if (!received.isCompleted) received.complete();
+    });
+    // The extensions call flutter_inappwebview's bridge, so expose it as a thin
+    // wrapper around this package's page-to-app message bridge.
+    await webview.addScriptToExecuteOnDocumentCreated('''
+      window.flutter_inappwebview = {
+        callHandler: function (name, value) {
+          try { window.desktopWebview.postMessage(name, value); } catch (e) {}
+        },
+      };
+    ''');
+    await webview.launch(url, triggerOnUrlRequestEvent: false);
+    // Wait for the page to finish loading before running the scripts, like
+    // flutter_inappwebview's onLoadStop does.
+    final loadDeadline = DateTime.now().add(const Duration(seconds: 15));
+    while (DateTime.now().isBefore(loadDeadline)) {
+      final state = webview.navigationState.value;
+      if (!state.isLoading && state.url != null) break;
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+    for (final script in scripts) {
+      // The scripts end in async IIFEs, and WebKit cannot convert the Promise
+      // they return to JSON. Wrap each script so it returns a JSON value.
+      await webview.evaluateJavaScript(
+        '(function () {\n$script\n;return null;\n})();',
+      );
+    }
+    await received.future.timeout(Duration(seconds: time), onTimeout: () {});
+    return response;
+  } catch (e) {
+    debugPrint('evaluateJavascriptViaWebview (Linux): $e');
+    return "";
+  } finally {
+    try {
+      await webview?.close();
+    } catch (_) {}
+  }
+}
+
 Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
   try {
     final body = await utf8.decoder.bind(request).join();
@@ -735,6 +795,23 @@ Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
             .toList() ??
         [];
     final time = data['time'] as int? ?? 30;
+
+    // flutter_inappwebview has no Linux implementation, so extensions that ask
+    // for a WebView (MangaFire reads its signing keys this way) used to wait
+    // for a reply that could never arrive. Run the same page and scripts in a
+    // hidden WebKitGTK window through desktop_webview_window instead.
+    if (Platform.isLinux) {
+      final result = await _evaluateJavascriptViaDesktopWebview(
+        url: url,
+        scripts: scripts,
+        time: time,
+      );
+      request.response
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode({'result': result}))
+        ..close();
+      return;
+    }
 
     int t = 0;
     bool timeOut = false;
